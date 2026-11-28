@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { askGemini } from './gemini.js'
+import katex from 'katex'
+import 'katex/dist/katex.min.css'
 
 const KEY = 'chat-ai-v1', MAX = 500
-const HELLO = 'Halo! Aku bisa bantu menjelaskan topik, mencari ide, menulis, coding, dan menjawab pertanyaan umum—juga mengenalkan karya Badrus. Mau bahas apa?'
-const SUGGEST = ['Jelaskan topik rumit dengan contoh sederhana', 'Bantu cari ide kreatif yang menarik', 'Buat rencana belajar yang realistis', 'Apa saja karya dan prestasi Badrus?']
+const HELLO = 'Halo! Aku bisa bantu menjawab pertanyaan umum, termasuk matematika, menjelaskan langkah soal, mencari ide, coding, dan mengenalkan karya Badrus. Mau bahas apa?'
+const SUGGEST = ['Selesaikan 2x + 5 = 13 dan jelaskan langkahnya', 'Jelaskan topik rumit dengan contoh sederhana', 'Bantu cari ide kreatif yang menarik', 'Apa saja karya dan prestasi Badrus?']
 const D = {
   spark: 'M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3ZM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15Z',
   send: 'M5 12h14M13 6l6 6-6 6',
@@ -12,24 +14,65 @@ const D = {
 }
 const Ic = ({ d }) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>
 
-/* markdown ringan (tebal, kode, daftar) dirender sebagai elemen React, bukan HTML mentah, jadi aman dari XSS */
-const inline = s => s.split(/(\*\*[^*]+\*\*|`[^`]+`)/g).filter(Boolean).map((p, i) =>
-  p.startsWith('**') && p.endsWith('**') && p.length > 4 ? <strong key={i}>{p.slice(2, -2)}</strong>
-    : p.startsWith('`') && p.endsWith('`') && p.length > 2 ? <code key={i}>{p.slice(1, -1)}</code> : p)
+function Formula({ tex, display = false }) {
+  const html = katex.renderToString(tex, { displayMode: display, throwOnError: false, trust: false, strict: 'ignore' })
+  const content = { dangerouslySetInnerHTML: { __html: html } }
+  return display ? <div className="math-block" {...content} /> : <span className="math-inline" {...content} />
+}
+
+/* Render Markdown ringan dan rumus KaTeX tanpa memasukkan HTML mentah dari model. */
+const inline = s => s.split(/(\*\*[^*]+\*\*|`[^`]+`|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\)|\$\$[\s\S]+?\$\$|\$[^$\n]+\$)/g).filter(Boolean).map((p, i) => {
+  if (p.startsWith('**') && p.endsWith('**') && p.length > 4) return <strong key={i}>{p.slice(2, -2)}</strong>
+  if (p.startsWith('`') && p.endsWith('`') && p.length > 2) return <code key={i}>{p.slice(1, -1)}</code>
+  if (p.startsWith('\\[') || p.startsWith('\\(') || p.startsWith('$')) {
+    const display = p.startsWith('\\[') || p.startsWith('$$')
+    const delimiter = p.startsWith('$$') ? 2 : p.startsWith('$') ? 1 : 2
+    return <Formula key={i} tex={p.slice(delimiter, -delimiter)} display={display} />
+  }
+  return p
+})
+
+const isBareFormula = s => {
+  const text = s.trim(), plain = text.replace(/\\[a-zA-Z]+/g, '')
+  const words = plain.match(/[a-zA-Z]+/g) || []
+  return text.length <= 300 && /[=^_]|\\[a-zA-Z]+/.test(text) && words.every(word => word.length <= 2)
+}
+const richText = s => isBareFormula(s) ? <Formula tex={s.trim()} /> : inline(s)
 
 function Md({ text }) {
   const blocks = []; let list = null
-  text.split('\n').forEach(line => {
+  const lines = text.split('\n')
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i], trimmed = line.trim()
+    const displayLine = trimmed.match(/^(?:\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\])$/)
+    if (displayLine) {
+      list = null
+      blocks.push({ formula: displayLine[1] ?? displayLine[2] })
+      continue
+    }
+    const close = trimmed === '$$' ? '$$' : trimmed === '\\[' ? '\\]' : null
+    if (close) {
+      let end = i + 1
+      while (end < lines.length && lines[end].trim() !== close) end++
+      if (end < lines.length) {
+        list = null
+        blocks.push({ formula: lines.slice(i + 1, end).join('\n') })
+        i = end
+        continue
+      }
+    }
     const li = line.match(/^\s*(?:[-*•]|\d+[.)])\s+(.*)/)
     if (li) {
       const ord = /^\s*\d/.test(line)
       if (!list || list.ord !== ord) { list = { ord, items: [] }; blocks.push(list) }
       list.items.push(li[1])
     } else { list = null; if (line.trim()) blocks.push(line) }
-  })
-  return blocks.map((b, i) => typeof b === 'string' ? <p key={i}>{inline(b)}</p>
-    : b.ord ? <ol key={i}>{b.items.map((x, j) => <li key={j}>{inline(x)}</li>)}</ol>
-      : <ul key={i}>{b.items.map((x, j) => <li key={j}>{inline(x)}</li>)}</ul>)
+  }
+  return blocks.map((b, i) => typeof b === 'string'
+    ? isBareFormula(b) ? <Formula key={i} tex={b.trim()} display /> : <p key={i}>{inline(b)}</p>
+    : b.formula !== undefined ? <Formula key={i} tex={b.formula} display />
+      : b.ord ? <ol key={i}>{b.items.map((x, j) => <li key={j}>{richText(x)}</li>)}</ol>
+        : <ul key={i}>{b.items.map((x, j) => <li key={j}>{richText(x)}</li>)}</ul>)
 }
 
 export default function Chat() {
