@@ -69,6 +69,7 @@ File di dalam `public/` diakses langsung dari root, jadi di kode ditulis `/Foto/
 
 - Nama, deskripsi, dan kontak ada di `src/App.jsx`.
 - Karya, skill, dan prestasi ada di array `WORKS`, `SKILLS`, dan `ACH` pada file yang sama.
+- Gambar yang ditampilkan memakai varian WebP di `public/Foto/optimized`; sumber gambar asli tetap disimpan di `public/Foto`.
 - Teks dan data kartu identitas ada di komponen `Lanyard` pada bagian `App.jsx`.
 - Warna utama ada di bagian `:root` pada `src/style.css`. Variabel `--acc` mengatur warna aksen.
 

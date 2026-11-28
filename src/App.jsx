@@ -12,12 +12,12 @@ const NAV = [
   ['kontak', 'Kontak', 'M4 5h16v11H8l-4 4V5ZM8 9h8M8 12h5'],
 ]
 const WORKS = [
-  ['foto', 'Foto/Difani.JPG', 'Potret Makrab Phinix', 'Human Interest', 'Foto Portrait', 'Potret Makrab Phinix — Human Interest (2026)'],
-  ['desain', 'Foto/STOP SCROLL.png', 'Infografis Stop Scroll', 'Poster & Media', 'Social Infographics', 'Infografis Stop Scroll — Poster & Media Edukasi (2026)'],
-  ['foto', 'Foto/Kak Fai.JPG', 'Potret Kota Lama', 'Arsitektur', 'Street Architecture', 'Potret Kota Lama — Arsitektur & Street Photography (2026)'],
-  ['desain', 'Foto/Portofolio.png', 'Desain Portofolio', 'Branding', 'Visual Identity', 'Visual Identitas Portofolio — Branding & Ilustrasi (2026)'],
-  ['foto', 'Foto/Hanif.JPG', 'Potret Makrab Phinix', 'Momen', 'Night Portrait', 'Potret Malam Makrab Phinix — Momen & Lighting (2026)'],
-  ['desain', 'Foto/Pamflet Ifest.png', 'Pamflet Integral Festival', 'Poster Acara', 'Event Promotion', 'Pamflet Integral Festival — Event & Media Promosi (2026)'],
+  ['foto', 'Foto/optimized/difani.webp', 'Potret Makrab Phinix', 'Human Interest', 'Foto Portrait', 'Potret Makrab Phinix — Human Interest (2026)'],
+  ['desain', 'Foto/optimized/stop-scroll.webp', 'Infografis Stop Scroll', 'Poster & Media', 'Social Infographics', 'Infografis Stop Scroll — Poster & Media Edukasi (2026)'],
+  ['foto', 'Foto/optimized/kak-fai.webp', 'Potret Kota Lama', 'Arsitektur', 'Street Architecture', 'Potret Kota Lama — Arsitektur & Street Photography (2026)'],
+  ['desain', 'Foto/optimized/portofolio.webp', 'Desain Portofolio', 'Branding', 'Visual Identity', 'Visual Identitas Portofolio — Branding & Ilustrasi (2026)'],
+  ['foto', 'Foto/optimized/hanif.webp', 'Potret Makrab Phinix', 'Momen', 'Night Portrait', 'Potret Malam Makrab Phinix — Momen & Lighting (2026)'],
+  ['desain', 'Foto/optimized/pamflet-ifest.webp', 'Pamflet Integral Festival', 'Poster Acara', 'Event Promotion', 'Pamflet Integral Festival — Event & Media Promosi (2026)'],
 ]
 const SKILLS = [
   ['Photoshop', 'Adobe-Photoshop-Logo.png', 'Retouch Poster Layout'], ['Canva', 'canva-transparent-icon-free-png.webp', 'Social Template Branding'],
@@ -28,9 +28,9 @@ const SKILLS = [
   ['JavaScript', 'png-javascript-badge-picture-8.png', 'Logic DOM Interaksi'], ['Python', 'Python-logo-notext.svg.webp', 'Automation AI Data'],
 ]
 const ACH = [
-  ['2026', "Musabaqah Fahmil Qur'an HTQ Qur'anic Competition", "Hai'ah Tahfidz Al-Qur'an UIN Malang", 'Juara 1', 'Foto/MFQ_HTQ.jpg', "Dokumentasi kegiatan — HTQ Qur'anic Competition"],
-  ['2025', 'Cerdas Cermat MSAA Fest', "Pusat Ma'had Al-Jami'ah UIN Malang", 'Juara 2', 'Foto/Cerdas cermat_MSAA.jpg', 'Dokumentasi kegiatan — Cerdas Cermat MSAA Fest'],
-  ['2025', 'Integral Olympiad Number Integral Festival', 'HMPS Integral Matematika UIN Malang', 'Juara 3', 'Foto/ION_IFESt.jpg', 'Dokumentasi kegiatan — Integral Festival 2025'],
+  ['2026', "Musabaqah Fahmil Qur'an HTQ Qur'anic Competition", "Hai'ah Tahfidz Al-Qur'an UIN Malang", 'Juara 1', 'Foto/optimized/mfq-htq.webp', "Dokumentasi kegiatan — HTQ Qur'anic Competition"],
+  ['2025', 'Cerdas Cermat MSAA Fest', "Pusat Ma'had Al-Jami'ah UIN Malang", 'Juara 2', 'Foto/optimized/cerdas-msaa.webp', 'Dokumentasi kegiatan — Cerdas Cermat MSAA Fest'],
+  ['2025', 'Integral Olympiad Number Integral Festival', 'HMPS Integral Matematika UIN Malang', 'Juara 3', 'Foto/optimized/integral-festival.webp', 'Dokumentasi kegiatan — Integral Festival 2025'],
 ]
 const EMAIL = 'sholehbadrus278@email.com'
 
@@ -91,7 +91,7 @@ function Skills() {
         onPointerUp={() => { drag.current = null; t.current.classList.remove('dragging') }} onPointerLeave={() => { drag.current = null; t.current.classList.remove('dragging') }}>
         {SKILLS.map(([n, img, tags]) => (
           <div className="skill-card" key={n}>
-            <div className="skill-badge"><img src={`/Logo/${img}`} alt={`${n} logo`} loading="lazy" draggable="false" /></div>
+            <div className="skill-badge"><img src={`/Logo/${img}`} alt={`${n} logo`} loading="lazy" decoding="async" draggable="false" /></div>
             <h3>{n}</h3><div className="skill-tags">{tags.split(' ').map(x => <span key={x}>{x}</span>)}</div>
           </div>
         ))}
@@ -108,10 +108,11 @@ export default function App() {
   useDepth()
   useEffect(() => {
     const sc = () => setScrolled(scrollY > 40); sc(); addEventListener('scroll', sc, { passive: true })
+    const hover = innerWidth > 760 && matchMedia('(hover:hover) and (pointer:fine)').matches
     const sel = '.card, .skill-card, .ach-item, .profile-meta div, .stat-list, form, .contact-info, .links, .id-card, .chat-panel'
     const pm = e => { const g = e.target.closest?.(sel); if (g) { const r = g.getBoundingClientRect(); g.style.setProperty('--mx', e.clientX - r.left + 'px'); g.style.setProperty('--my', e.clientY - r.top + 'px') } }
-    addEventListener('pointermove', pm, { passive: true })
-    return () => { removeEventListener('scroll', sc); removeEventListener('pointermove', pm) }
+    if (hover) addEventListener('pointermove', pm, { passive: true })
+    return () => { removeEventListener('scroll', sc); if (hover) removeEventListener('pointermove', pm) }
   }, [])
   useEffect(() => {
     document.body.style.overflow = box ? 'hidden' : ''
@@ -142,7 +143,7 @@ export default function App() {
 
       <section className="hero" id="top">
         <div className="profile-hero">
-          <Lanyard photo="/Foto/Profile.JPG" photo2="/Foto/Badrus.JPG" name="Mukhamad Badrus Sholeh" role="Desainer Grafis & Fotografer" sub="Matematika UIN Malang, 2025" status="Terbuka berkolaborasi" />
+          <Lanyard photo="/Foto/optimized/profile.webp" photo2="/Foto/optimized/badrus.webp" name="Mukhamad Badrus Sholeh" role="Desainer Grafis & Fotografer" sub="Matematika UIN Malang, 2025" status="Terbuka berkolaborasi" />
           <div className="hero-content">
             <h1 className="name">Mukhamad Badrus Sholeh</h1>
             <div className="role-line"><span>Desainer Grafis</span><span>Fotografer</span><span>Mahasiswa Matematika</span></div>
@@ -179,7 +180,7 @@ export default function App() {
         <div className="grid-portfolio">
           {WORKS.filter(w => filter === 'all' || w[0] === filter).map((w, i) => (
             <R key={filter + w[1]} i={i} className="card" onClick={() => setBox({ src: '/' + w[1], cap: w[5], alt: w[2] })}>
-              <div className="card-thumb"><img src={'/' + w[1]} alt={w[2]} loading="lazy" /><span className="cat-pill">{w[0] === 'foto' ? 'Fotografi' : 'Desain Grafis'}</span><div className="card-overlay-btn"><span>{w[0] === 'foto' ? 'Lihat Foto' : 'Lihat Desain'} ↗</span></div></div>
+              <div className="card-thumb"><img src={'/' + w[1]} alt={w[2]} loading="lazy" decoding="async" /><span className="cat-pill">{w[0] === 'foto' ? 'Fotografi' : 'Desain Grafis'}</span><div className="card-overlay-btn"><span>{w[0] === 'foto' ? 'Lihat Foto' : 'Lihat Desain'} ↗</span></div></div>
               <div className="card-body"><span className="card-tag">{w[3]}</span><h3 className="card-title">{w[2]}</h3><div className="card-meta"><span>2026</span><span>{w[4]}</span></div></div>
             </R>
           ))}
@@ -197,7 +198,7 @@ export default function App() {
           {ACH.map(([y, t, d, b, img, cap], i) => (
             <R className="ach-item" key={t} i={i}>
               <div className="ach-year">{y}</div><div className="ach-main"><div className="ach-title">{t}</div><div className="ach-desc">{d}</div></div><div className="ach-badge">{b}</div>
-              <button className="ach-proof" type="button" aria-label={`Buka bukti foto ${t}`} onClick={() => setBox({ src: '/' + img, cap, alt: cap })}><img src={'/' + img} alt={`Dokumentasi ${t}`} /><span className="proof-label">Dokumentasi ↗</span></button>
+              <button className="ach-proof" type="button" aria-label={`Buka bukti foto ${t}`} onClick={() => setBox({ src: '/' + img, cap, alt: cap })}><img src={'/' + img} alt={`Dokumentasi ${t}`} loading="lazy" decoding="async" /><span className="proof-label">Dokumentasi ↗</span></button>
             </R>
           ))}
         </div>

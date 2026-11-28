@@ -91,8 +91,8 @@ export default function Lanyard({ photo, photo2, name, role, sub, status }) {
         onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onKeyDown={key}>
         <span className="id-clip" aria-hidden="true" />
         <div className="id-photo">
-          <img src={photo} alt={`Foto ${name}`} draggable="false" />
-          <img className="p2" src={photo2} alt="" draggable="false" onError={e => (e.currentTarget.style.display = 'none')} />
+          <img src={photo} alt={`Foto ${name}`} decoding="async" draggable="false" />
+          <img className="p2" src={photo2} alt="" decoding="async" draggable="false" onError={e => (e.currentTarget.style.display = 'none')} />
         </div>
         <div className="id-info"><strong>{name}</strong><span>{role}</span><small>{sub}</small></div>
         <div className="id-status"><i />{status}</div>

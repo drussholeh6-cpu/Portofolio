@@ -32,7 +32,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 /* Satu loop rAF: kursor (--mx3/--my3), progres scroll (--sp), dan parallax per elemen (--p), plus tilt 3D kartu */
 export function useDepth() {
   useEffect(() => {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || matchMedia('(max-width:760px)').matches) return
     const roots = [...document.querySelectorAll('.scene3d,.hero,.blobs')]
     const fine = matchMedia('(hover:hover) and (pointer:fine)').matches
     let tx = 0, ty = 0, cx = 0, cy = 0, raf = 0, dirty = true, cur = null
