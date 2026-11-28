@@ -132,10 +132,11 @@ footer{padding-bottom:60px}}
 
 /* ===== v3: pegas, pantulan, kartu ID tergantung ===== */
 :root{--spring:cubic-bezier(.34,1.56,.64,1)}
-.hero{min-height:100vh;padding-top:0;justify-content:flex-start;gap:28px}
-.profile-hero{grid-template-columns:minmax(300px,420px) 1fr;align-items:stretch}
-.hero-content{align-self:center;padding-top:clamp(40px,10vh,120px)}
-.lanyard-stage{position:relative;height:600px;touch-action:pan-y;user-select:none}
+.hero{width:100%;max-width:1680px;min-height:100vh;padding-top:0;padding-bottom:clamp(18px,3vh,32px);justify-content:center;gap:clamp(16px,3vh,28px)}
+.profile-hero{grid-template-columns:minmax(320px,.85fr) minmax(0,1.15fr);gap:clamp(28px,6vw,80px);align-items:center}
+.name{font-size:clamp(3rem,7vw,5.5rem)}
+.hero-content{align-self:center;padding-top:0}
+.lanyard-stage{position:relative;height:clamp(470px,75vh,600px);touch-action:pan-y;user-select:none}
 .lanyard-rope{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
 .strap{fill:none;stroke:var(--acc);stroke-width:9;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 6px 8px var(--shade))}
 .strap-line{fill:none;stroke:rgba(255,255,255,.6);stroke-width:1.5;stroke-dasharray:2 9;stroke-linecap:round}
@@ -163,7 +164,14 @@ footer{padding-bottom:60px}}
 .ach-proof{transition:transform .45s var(--spring)}.ach-proof:hover{transform:scale(1.08) rotate(2deg)}
 .links::before{transition:transform .7s cubic-bezier(.34,1.45,.64,1),width .7s cubic-bezier(.34,1.45,.64,1)}
 .proof-lightbox figure{animation:pop .6s var(--spring)}@keyframes pop{from{opacity:0;transform:scale(.88)}}
-@media(max-width:760px){.lanyard-stage{height:520px;margin:0 auto;width:100%}.hero-content{padding-top:0}.profile-hero{grid-template-columns:1fr}}
+@media(max-width:760px){.hero{max-width:100%;min-height:auto;justify-content:flex-start;gap:14px;padding-top:100px;padding-bottom:32px}.lanyard-stage{height:520px;margin:0 auto;width:100%}.hero-content{padding-top:0}.profile-hero{grid-template-columns:1fr}}
+@media(min-width:761px) and (max-height:800px){
+ .hero{gap:8px;padding-bottom:80px}
+ .lanyard-stage{height:clamp(460px,60vh,480px)}
+ .profile-meta{gap:8px}.profile-meta div{padding:10px 12px}
+ .name{font-size:clamp(3rem,6.3vw,5rem);margin-bottom:14px}
+ .role-line{margin-bottom:14px}.hero-desc{font-size:1rem;margin-bottom:18px}
+}
 @media(prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none}}
 
 /* ===== v4: 3D parallax (Depth.jsx) ===== */
