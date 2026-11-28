@@ -34,10 +34,7 @@ const inline = s => s.split(/(\*\*[^*]+\*\*|`[^`]+`|\\\[[\s\S]+?\\\]|\\\([\s\S]+
 
 const isBareFormula = s => {
   const text = s.trim()
-  if ((text.startsWith('\\(') && text.endsWith('\\)'))
-    || (text.startsWith('\\[') && text.endsWith('\\]'))
-    || (text.startsWith('$$') && text.endsWith('$$'))
-    || (text.startsWith('$') && text.endsWith('$'))) return false
+  if (text.includes('\\(') || text.includes('\\)') || text.includes('\\[') || text.includes('\\]') || text.includes('$')) return false
   const plain = text.replace(/\\[a-zA-Z]+/g, '')
   const words = plain.match(/[a-zA-Z]+/g) || []
   return text.length <= 300 && /[=^_]|\\[a-zA-Z]+/.test(text) && words.every(word => word.length <= 2)
