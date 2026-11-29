@@ -203,8 +203,13 @@ footer{padding-bottom:60px}}
 .skill-card.tilting{transition:transform .12s linear,translate .5s var(--spring)}.skill-card:hover{translate:0 -8px}
 .profile-meta div{transform:perspective(700px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .5s var(--spring)}.profile-meta div.tilting{transition:transform .12s linear}
 @media(max-width:760px){
- .scene3d,.blobs{display:none}
- body{background:linear-gradient(145deg,var(--bg),color-mix(in srgb,var(--b1) 12%,var(--bg)) 52%,var(--bg))}
+ .scene3d{display:none}
+ .blobs{display:block;z-index:-1}
+ .blobs i{opacity:.65;filter:blur(36px)}
+ .blobs i:nth-child(1){width:70vmax;height:70vmax;left:-38vmax;top:-18vmax}
+ .blobs i:nth-child(2){width:58vmax;height:58vmax;right:-32vmax;bottom:-20vmax}
+ .blobs i:nth-child(3){width:46vmax;height:46vmax;right:-15vmax;top:42vh}
+ body{position:relative;isolation:isolate;background:linear-gradient(145deg,var(--bg),color-mix(in srgb,var(--b1) 10%,var(--bg)) 52%,var(--bg))}
  .card,.skill-card,.ach-item,.profile-meta div,.stat-list,form,.contact-info,.links,header.scrolled,.skill-nav,.filter-btn,.theme,.id-card{backdrop-filter:blur(8px) saturate(120%);-webkit-backdrop-filter:blur(8px) saturate(120%)}
  .cat-pill{backdrop-filter:none;-webkit-backdrop-filter:none}
  .hero-content{transform:none}.hero-content>*{transform:none!important}
