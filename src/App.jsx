@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useCallback } from 'react'
 import Lanyard from './Lanyard.jsx'
 import Chat from './Chat.jsx'
+import { fetchApprovedComments, submitComment as submitCommentToSupabase } from './comments-api.js'
 
 const NAV = [
   ['top', 'Beranda', 'm3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1V10Z'],
@@ -125,15 +126,17 @@ export default function App() {
   const [workAnimating, setWorkAnimating] = useState(false)
   const workDragStart = useRef(null)
   const workWheelLock = useRef(0)
-  const [comments, setComments] = useState(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem('portfolio-comments') || '[]')
-      return Array.isArray(saved) ? saved : []
-    } catch {
-      return []
-    }
-  })
+  const [comments, setComments] = useState([])
   const [commentSent, setCommentSent] = useState(false)
+  const [commentError, setCommentError] = useState('')
+
+  useEffect(() => {
+    let active = true
+    fetchApprovedComments()
+      .then(rows => { if (active) setComments(Array.isArray(rows) ? rows : []) })
+      .catch(() => { if (active) setCommentError('Komentar Supabase belum dapat dimuat.') })
+    return () => { active = false }
+  }, [])
 
   useEffect(() => {
     const sc = () => setScrolled(scrollY > 40); sc(); addEventListener('scroll', sc, { passive: true })
@@ -175,8 +178,9 @@ export default function App() {
     e.preventDefault(); const f = new FormData(e.currentTarget), n = f.get('n'), m = f.get('m'), em = f.get('e'); setSent(true)
     location.href = `mailto:${EMAIL}?subject=${encodeURIComponent('Pesan dari Portofolio — ' + n)}&body=${encodeURIComponent(`${m}\n\nDari: ${n} (${em})`)}`
   }
-  const submitComment = e => {
+  const submitComment = async e => {
     e.preventDefault()
+    setCommentError('')
     const f = new FormData(e.currentTarget)
     const name = String(f.get('comment-name') || '').trim()
     const role = String(f.get('comment-role') || '').trim()
@@ -184,12 +188,14 @@ export default function App() {
     if (!name || !message) return
 
     const comment = { name, role: role || 'Pengunjung Portofolio', message, year: String(new Date().getFullYear()) }
-    const next = [comment, ...comments]
-    setComments(next)
-    try { localStorage.setItem('portfolio-comments', JSON.stringify(next)) } catch {}
-    setCommentSent(true)
-    e.currentTarget.reset()
-    location.href = `mailto:${EMAIL}?subject=${encodeURIComponent('Komentar dari ' + name)}&body=${encodeURIComponent(`${message}\n\nNama: ${name}\nPeran: ${comment.role}`)}`
+    try {
+      await submitCommentToSupabase(comment)
+      setCommentSent(true)
+      e.currentTarget.reset()
+      location.href = `mailto:${EMAIL}?subject=${encodeURIComponent('Komentar dari ' + name)}&body=${encodeURIComponent(`${message}\n\nNama: ${name}\nPeran: ${comment.role}`)}`
+    } catch (error) {
+      setCommentError(error.message || 'Komentar tidak dapat dikirim.')
+    }
   }
 
   return (
@@ -314,7 +320,7 @@ export default function App() {
           <R as="form" className="comment-form" onSubmit={submitComment}>
             <div className="comment-form-head">
               <h3>Tinggalkan komentar</h3>
-              <p>Komentar akan tampil di perangkat ini dan dikirim ke email Badrus.</p>
+              <p>Komentar akan diperiksa sebelum ditampilkan dan dikirim ke email Badrus.</p>
             </div>
             <div className="comment-fields">
               <div className="field"><label htmlFor="comment-name">Nama</label><input id="comment-name" name="comment-name" required placeholder="Nama kamu" /></div>
@@ -322,7 +328,8 @@ export default function App() {
             </div>
             <div className="field"><label htmlFor="comment-message">Komentar</label><textarea id="comment-message" name="comment-message" required placeholder="Tulis pengalaman atau pesan kamu..." /></div>
             <button type="submit" className="send-btn">Kirim Komentar <span>↗</span></button>
-            {commentSent && <p className="form-status" role="status">Terima kasih, komentar sudah ditambahkan.</p>}
+            {commentSent && <p className="form-status" role="status">Terima kasih, komentar dikirim dan menunggu persetujuan.</p>}
+            {commentError && <p className="form-status" role="alert">{commentError}</p>}
           </R>
 
           <R className="comments-section">

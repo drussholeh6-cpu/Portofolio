@@ -10,10 +10,16 @@ create table if not exists public.portfolio_comments (
 
 alter table public.portfolio_comments enable row level security;
 
+drop policy if exists "Published comments are readable" on public.portfolio_comments;
 create policy "Published comments are readable"
 on public.portfolio_comments for select
 using (status = 'approved');
 
+drop policy if exists "Visitors can submit comments" on public.portfolio_comments;
 create policy "Visitors can submit comments"
 on public.portfolio_comments for insert
 with check (status = 'pending');
+
+grant usage on schema public to anon, authenticated;
+grant select, insert on public.portfolio_comments to anon, authenticated;
+grant usage, select on sequence public.portfolio_comments_id_seq to anon, authenticated;
