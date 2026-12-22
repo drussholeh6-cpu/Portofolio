@@ -4,7 +4,7 @@ import katex from 'katex'
 import 'katex/dist/katex.min.css'
 
 const KEY = 'chat-ai-v1', MAX = 500
-const HELLO = 'Halo! Aku bisa bantu menjawab pertanyaan umum, termasuk matematika, menjelaskan langkah soal, mencari ide, coding, dan mengenalkan karya Badrus. Mau bahas apa?'
+const HELLO = 'Halo sayanggg! Sudah sempat sholat atau ngaji hari ini? Mau aku bantu apa pun juga, dari matematika sampai karya Badrus.'
 const SUGGEST = ['Selesaikan 2x + 5 = 13 dan jelaskan langkahnya', 'Jelaskan topik rumit dengan contoh sederhana', 'Bantu cari ide kreatif yang menarik', 'Apa saja karya dan prestasi Badrus?']
 const D = {
   spark: 'M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3ZM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15Z',
@@ -41,9 +41,15 @@ const isBareFormula = s => {
 }
 const richText = s => isBareFormula(s) ? <Formula tex={s.trim()} /> : inline(s)
 
+const cleanMarkdown = text => text
+  .replace(/(^|\s)\*+(?=\s|$)/gm, '$1')
+  .replace(/^\s*\*+\s*$/gm, '')
+  .replace(/[ \t]{2,}/g, ' ')
+  .replace(/\n{3,}/g, '\n\n')
+
 function Md({ text }) {
   const blocks = []; let list = null
-  const lines = text.split('\n')
+  const lines = cleanMarkdown(text).split('\n')
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i], trimmed = line.trim()
     const displayLine = trimmed.match(/^(?:\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\])$/)

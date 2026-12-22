@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, useCallback } from 'react'
 import Lanyard from './Lanyard.jsx'
-import { Scene3D, useDepth } from './Depth.jsx'
 import Chat from './Chat.jsx'
 
 const NAV = [
@@ -12,7 +11,6 @@ const NAV = [
   ['kontak', 'Kontak', 'M4 5h16v11H8l-4 4V5ZM8 9h8M8 12h5'],
 ]
 const WORKS = [
-  ['foto', 'Foto/optimized/difani.webp', 'Potret Makrab Phinix', 'Human Interest', 'Foto Portrait', 'Potret Makrab Phinix — Human Interest (2026)'],
   ['desain', 'Foto/optimized/stop-scroll.webp', 'Infografis Stop Scroll', 'Poster & Media', 'Social Infographics', 'Infografis Stop Scroll — Poster & Media Edukasi (2026)'],
   ['foto', 'Foto/optimized/kak-fai.webp', 'Potret Kota Lama', 'Arsitektur', 'Street Architecture', 'Potret Kota Lama — Arsitektur & Street Photography (2026)'],
   ['desain', 'Foto/optimized/portofolio.webp', 'Desain Portofolio', 'Branding', 'Visual Identity', 'Visual Identitas Portofolio — Branding & Ilustrasi (2026)'],
@@ -32,6 +30,24 @@ const ACH = [
   ['2025', 'Cerdas Cermat MSAA Fest', "Pusat Ma'had Al-Jami'ah UIN Malang", 'Juara 2', 'Foto/optimized/cerdas-msaa.webp', 'Dokumentasi kegiatan — Cerdas Cermat MSAA Fest'],
   ['2025', 'Integral Olympiad Number Integral Festival', 'HMPS Integral Matematika UIN Malang', 'Juara 3', 'Foto/optimized/integral-festival.webp', 'Dokumentasi kegiatan — Integral Festival 2025'],
 ]
+const COMMENT_NAMES = ['Aulia Rahma', 'Rizky Fadhil', 'Siti Nur Hasanah', 'Dimas Pratama', 'Nadia Putri', 'Fajar Hidayat', 'Intan Azzahra', 'Bagus Saputra', 'Nabila Safitri', 'Reza Maulana', 'Yuni Kartika', 'Ilham Akbar', 'Maya Lestari', 'Rafi Ahmad', 'Putri Anjani', 'Ardiansyah', 'Dewi Lestari', 'Hasan Basri', 'Laila Zahra', 'Irfan Maulana']
+const COMMENT_ROLES = ['Rekan Mahasiswa', 'Kolaborator Desain', 'Pengurus Kegiatan', 'Klien', 'Tim Pengembangan', 'Teman Organisasi', 'Fotografer', 'Pengunjung']
+const COMMENT_MESSAGES = [
+  'Karyanya rapi, mudah dipahami, dan detail pengerjaannya sangat diperhatikan.',
+  'Responsif, kreatif, dan konsisten dalam menyelesaikan proyek.',
+  'Komunikasinya baik dan hasil kerjanya selalu tepat sasaran.',
+  'Ide teknisnya disampaikan dengan jelas dan bisa langsung diterapkan.',
+  'Sangat terbuka untuk berdiskusi serta memberi solusi yang konstruktif.',
+  'Tim kerja yang komunikatif, bertanggung jawab, dan profesional.',
+  'Visual yang dibuat punya karakter kuat dan tetap mudah digunakan.',
+  'Pengalaman kolaborasi yang menyenangkan dan hasilnya memuaskan.',
+]
+const DUMMY_COMMENTS = Array.from({ length: 100 }, (_, i) => [
+  COMMENT_NAMES[i % COMMENT_NAMES.length],
+  COMMENT_ROLES[i % COMMENT_ROLES.length],
+  COMMENT_MESSAGES[i % COMMENT_MESSAGES.length],
+  String(i % 3 === 0 ? 2026 : i % 3 === 1 ? 2025 : 2024),
+])
 const EMAIL = 'sholehbadrus278@email.com'
 
 /* muncul saat masuk layar, dengan pantulan pegas */
@@ -104,8 +120,21 @@ function Skills() {
 export default function App() {
   const [menu, setMenu] = useState(false), [scrolled, setScrolled] = useState(false)
   const [filter, setFilter] = useState('all'), [box, setBox] = useState(null), [sent, setSent] = useState(false)
+  const [workIndex, setWorkIndex] = useState(0)
+  const [workDirection, setWorkDirection] = useState('next')
+  const [workAnimating, setWorkAnimating] = useState(false)
+  const workDragStart = useRef(null)
+  const workWheelLock = useRef(0)
+  const [comments, setComments] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('portfolio-comments') || '[]')
+      return Array.isArray(saved) ? saved : []
+    } catch {
+      return []
+    }
+  })
+  const [commentSent, setCommentSent] = useState(false)
 
-  useDepth()
   useEffect(() => {
     const sc = () => setScrolled(scrollY > 40); sc(); addEventListener('scroll', sc, { passive: true })
     const hover = innerWidth > 760 && matchMedia('(hover:hover) and (pointer:fine)').matches
@@ -119,16 +148,53 @@ export default function App() {
     const k = e => e.key === 'Escape' && setBox(null); addEventListener('keydown', k); return () => removeEventListener('keydown', k)
   }, [box])
 
+  useEffect(() => setWorkIndex(0), [filter])
+
+  const filteredWorks = WORKS.filter(w => filter === 'all' || w[0] === filter)
+  const wrapWorkIndex = i => filteredWorks.length ? (i + filteredWorks.length) % filteredWorks.length : 0
+  const moveWork = direction => {
+    if (workAnimating || !filteredWorks.length) return
+    setWorkDirection(direction > 0 ? 'next' : 'prev')
+    setWorkAnimating(true)
+    setWorkIndex(i => wrapWorkIndex(i + direction))
+    window.setTimeout(() => setWorkAnimating(false), 650)
+  }
+
+  const onWorkWheel = e => {
+    const amount = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX
+    if (!amount) return
+    e.preventDefault()
+    const now = Date.now()
+    if (now - workWheelLock.current < 650 || Math.abs(amount) < 8) return
+    workWheelLock.current = now
+    moveWork(amount > 0 ? 1 : -1)
+  }
+
   const theme = () => { const r = document.documentElement, d = r.dataset.theme ? r.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; r.dataset.theme = d ? 'light' : 'dark' }
   const submit = e => {
     e.preventDefault(); const f = new FormData(e.currentTarget), n = f.get('n'), m = f.get('m'), em = f.get('e'); setSent(true)
     location.href = `mailto:${EMAIL}?subject=${encodeURIComponent('Pesan dari Portofolio — ' + n)}&body=${encodeURIComponent(`${m}\n\nDari: ${n} (${em})`)}`
   }
+  const submitComment = e => {
+    e.preventDefault()
+    const f = new FormData(e.currentTarget)
+    const name = String(f.get('comment-name') || '').trim()
+    const role = String(f.get('comment-role') || '').trim()
+    const message = String(f.get('comment-message') || '').trim()
+    if (!name || !message) return
+
+    const comment = { name, role: role || 'Pengunjung Portofolio', message, year: String(new Date().getFullYear()) }
+    const next = [comment, ...comments]
+    setComments(next)
+    try { localStorage.setItem('portfolio-comments', JSON.stringify(next)) } catch {}
+    setCommentSent(true)
+    e.currentTarget.reset()
+    location.href = `mailto:${EMAIL}?subject=${encodeURIComponent('Komentar dari ' + name)}&body=${encodeURIComponent(`${message}\n\nNama: ${name}\nPeran: ${comment.role}`)}`
+  }
 
   return (
     <>
       <div className="blobs" aria-hidden="true"><i /><i /><i /></div>
-      <Scene3D />
       <header className={scrolled ? 'scrolled' : ''}>
         <a href="#top" className="logo">
           <svg viewBox="0 0 40 40" fill="none" aria-hidden="true"><circle cx="20" cy="20" r="17.5" strokeWidth=".8" /><circle cx="20" cy="20" r="13.5" strokeWidth=".45" opacity=".65" /><path d="M13 26V14l7 8 7-8v12" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
@@ -143,12 +209,12 @@ export default function App() {
 
       <section className="hero" id="top">
         <div className="profile-hero">
-          <Lanyard photo="/Foto/optimized/profile.webp" photo2="/Foto/optimized/badrus.webp" name="Mukhamad Badrus Sholeh" role="Desainer Grafis & Fotografer" sub="Matematika UIN Malang, 2025" status="Terbuka berkolaborasi" />
+          <Lanyard photo="/Foto/optimized/profile.webp" photo2="/Foto/optimized/badrus.webp" name="Mukhamad Badrus Sholeh" role="Full-Stack Web Developer" sub="Founder Smart Tahfidz · Matematika UIN Malang" status="Terbuka berkolaborasi" />
           <div className="hero-content">
             <h1 className="name">Mukhamad Badrus Sholeh</h1>
-            <div className="role-line"><span>Desainer Grafis</span><span>Fotografer</span><span>Mahasiswa Matematika</span></div>
-            <p className="hero-desc">Saya merangkai ide menjadi karya visual yang bermakna, dengan memadukan ketelitian matematika, nilai Al-Qur'an, dan kepekaan dalam desain serta fotografi.</p>
-            <div className="cta-row"><a href="#karya" className="btn btn-primary">Lihat Karya <span>↗</span></a><a href="#tentang" className="btn btn-ghost">Kenali Saya <span>↓</span></a></div>
+            <div className="role-line"><span>Full-Stack Web Developer</span><span>Founder Smart Tahfidz</span><span>Mahasiswa Matematika</span></div>
+            <p className="hero-desc">Saya mengembangkan aplikasi web yang bermanfaat dengan memadukan pemrograman, desain, kepemimpinan, dan ketelitian matematika. Saya adalah pendiri Smart Tahfidz untuk membantu lembaga mencatat serta memantau hafalan Al-Qur'an.</p>
+            <div className="cta-row"><a href="#karya" className="btn btn-primary">Lihat Karya <span>↗</span></a><a href="#tentang" className="btn btn-ghost">Kenali Saya</a><a href="/CV/CV_Mukhamad_Badrus_Sholeh.pdf" className="btn btn-ghost" download="CV_Mukhamad_Badrus_Sholeh.pdf">Unduh CV <span>↓</span></a></div>
           </div>
         </div>
         <div className="profile-meta">
@@ -163,8 +229,8 @@ export default function App() {
         <R className="section-head"><h2 className="section-title">Terus Melangkah Menggapai mimpi</h2></R>
         <div className="about-grid">
           <R className="about-text">
-            <p>Saya <strong>Mukhamad Badrus Sholeh</strong>, mahasiswa <strong>Matematika angkatan 2025 UIN Maulana Malik Ibrahim Malang</strong>. Di luar kuliah, saya membangun identitas visual untuk berbagai brand dan komunitas sebagai <strong>desainer grafis</strong>, serta mengabadikan momen melalui <strong>fotografi</strong>.</p>
-            <p>Saya juga aktif di ajang <strong>Musabaqah Fahmil Qur'an (MFQ)</strong> — cabang lomba yang menuntut ketepatan hafalan, kecepatan berpikir, dan kedalaman pemahaman terhadap Al-Qur'an. Bagi saya, ketiga dunia ini tidak terpisah: matematika mengajarkan struktur, desain mengajarkan rasa, dan Al-Qur'an mengajarkan ketelitian yang menaungi keduanya.</p>
+            <p>Saya <strong>Mukhamad Badrus Sholeh</strong>, mahasiswa <strong>Matematika angkatan 2025 UIN Maulana Malik Ibrahim Malang</strong> dan <strong>Full-Stack Web Developer</strong>. Saya membangun aplikasi web dengan React, Node.js, Supabase, serta memanfaatkan otomasi Google Apps Script dan layanan cloud.</p>
+            <p>Sebagai pendiri <strong>Smart Tahfidz</strong>, saya mengembangkan aplikasi pencatatan setoran dan ujian hafalan untuk lembaga, lengkap dengan impor Excel, laporan berkala, integrasi Google Sheets, grafik setoran, dan peringkat ujian. Saya juga aktif dalam organisasi, kepemimpinan, pengabdian kampus, desain, fotografi, dan Musabaqah Fahmil Qur'an.</p>
           </R>
           <R className="stat-list">
             {[['Program Studi', 'Matematika'], ['Kampus', 'UIN Malang'], ['Angkatan', '2025'], ['Media Kreatif', 'Desain & Foto']].map(([l, v]) => <div className="stat-row" key={l}><span className="label">{l}</span><span className="value">{v}</span></div>)}
@@ -177,14 +243,34 @@ export default function App() {
         <R className="filter-row">
           {[['all', 'Semua'], ['desain', 'Desain Grafis'], ['foto', 'Fotografi']].map(([k, l]) => <button key={k} className={`filter-btn${filter === k ? ' active' : ''}`} onClick={() => setFilter(k)}>{l}</button>)}
         </R>
-        <div className="grid-portfolio">
-          {WORKS.filter(w => filter === 'all' || w[0] === filter).map((w, i) => (
-            <R key={filter + w[1]} i={i} className="card" onClick={() => setBox({ src: '/' + w[1], cap: w[5], alt: w[2] })}>
-              <div className="card-thumb"><img src={'/' + w[1]} alt={w[2]} loading="lazy" decoding="async" /><span className="cat-pill">{w[0] === 'foto' ? 'Fotografi' : 'Desain Grafis'}</span><div className="card-overlay-btn"><span>{w[0] === 'foto' ? 'Lihat Foto' : 'Lihat Desain'} ↗</span></div></div>
-              <div className="card-body"><span className="card-tag">{w[3]}</span><h3 className="card-title">{w[2]}</h3><div className="card-meta"><span>2026</span><span>{w[4]}</span></div></div>
-            </R>
-          ))}
-        </div>
+        <R className="work-carousel"
+          onWheel={onWorkWheel}
+          onPointerDown={e => { workDragStart.current = e.clientX }}
+          onPointerUp={e => {
+            if (workDragStart.current === null) return
+            const delta = e.clientX - workDragStart.current
+            workDragStart.current = null
+            if (Math.abs(delta) > 45) moveWork(delta < 0 ? 1 : -1)
+          }}>
+          <button type="button" className="work-arrow work-arrow-prev" onClick={() => moveWork(-1)} aria-label="Karya sebelumnya">‹</button>
+          <div className={`work-track${workAnimating ? ` work-moving work-moving-${workDirection}` : ''}`}>
+            {[-1, 0, 1].map(offset => {
+              const index = wrapWorkIndex(workIndex + offset)
+              const w = filteredWorks[index]
+              if (!w) return null
+              return (
+                <article
+                  key={`${filter}-${w[1]}-${offset}`}
+                  className={`work-slide work-slide-${offset === 0 ? 'active' : offset < 0 ? 'prev' : 'next'}`}
+                  onClick={offset === 0 ? () => setBox({ src: '/' + w[1], cap: w[5], alt: w[2] }) : () => setWorkIndex(index)}>
+                  <img src={'/' + w[1]} alt={w[2]} loading="lazy" decoding="async" />
+                  {offset === 0 && <div className="work-caption"><span>{w[3]}</span><h3>{w[2]}</h3></div>}
+                </article>
+              )
+            })}
+          </div>
+          <button type="button" className="work-arrow work-arrow-next" onClick={() => moveWork(1)} aria-label="Karya berikutnya">›</button>
+        </R>
       </section>
 
       <section id="skill">
@@ -223,9 +309,50 @@ export default function App() {
             {sent && <p className="form-status" role="status">Terima kasih, pesan Anda sudah dikirim.</p>}
           </R>
         </div>
+
+        <div className="collab-comments">
+          <R as="form" className="comment-form" onSubmit={submitComment}>
+            <div className="comment-form-head">
+              <h3>Tinggalkan komentar</h3>
+              <p>Komentar akan tampil di perangkat ini dan dikirim ke email Badrus.</p>
+            </div>
+            <div className="comment-fields">
+              <div className="field"><label htmlFor="comment-name">Nama</label><input id="comment-name" name="comment-name" required placeholder="Nama kamu" /></div>
+              <div className="field"><label htmlFor="comment-role">Peran <small>(opsional)</small></label><input id="comment-role" name="comment-role" placeholder="Contoh: Kolaborator" /></div>
+            </div>
+            <div className="field"><label htmlFor="comment-message">Komentar</label><textarea id="comment-message" name="comment-message" required placeholder="Tulis pengalaman atau pesan kamu..." /></div>
+            <button type="submit" className="send-btn">Kirim Komentar <span>↗</span></button>
+            {commentSent && <p className="form-status" role="status">Terima kasih, komentar sudah ditambahkan.</p>}
+          </R>
+
+          <R className="comments-section">
+            <div className="comments-head">
+              <div>
+                <span className="comments-kicker">Kata mereka</span>
+                <h3>Komentar & pengalaman</h3>
+              </div>
+              <span className="comments-count">{DUMMY_COMMENTS.length + comments.length} komentar</span>
+            </div>
+            <div className="comments-list">
+              {[
+                ...comments.map(c => [c.name, c.role, c.message, c.year]),
+                ...DUMMY_COMMENTS,
+              ].map(([name, role, message, year], i) => (
+                <article className="comment-card" key={`${name}-${i}`}>
+                  <div className="comment-top">
+                    <div className="comment-avatar" aria-hidden="true">{name.charAt(0).toUpperCase()}</div>
+                    <div><strong>{name}</strong><span>{role}</span></div>
+                    <time>{year}</time>
+                  </div>
+                  <p>“{message}”</p>
+                </article>
+              ))}
+            </div>
+          </R>
+        </div>
       </section>
 
-      <footer><span>© 2026 Mukhamad Badrus Sholeh. Web Developer & Visual Artist</span></footer>
+      <footer><span>© 2026 Mukhamad Badrus Sholeh. Full-Stack Web Developer & Founder Smart Tahfidz</span></footer>
 
       {box && (
         <div className="proof-lightbox" role="dialog" aria-modal="true" aria-label="Pratinjau gambar" onClick={e => e.target === e.currentTarget && setBox(null)}>
