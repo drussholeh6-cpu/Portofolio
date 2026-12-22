@@ -4,7 +4,7 @@ import katex from 'katex'
 import 'katex/dist/katex.min.css'
 
 const KEY = 'chat-ai-v1', MAX = 500
-const HELLO = 'Halo sayanggg! Sudah sempat sholat atau ngaji hari ini? Mau aku bantu apa pun juga, dari matematika sampai karya Badrus.'
+const HELLO = 'Halo! Ada yang bisa dibantu? Saya bisa menjawab pertanyaan umum, membantu dengan matematika atau coding, serta mengenalkan karya Badrus.'
 const SUGGEST = ['Selesaikan 2x + 5 = 13 dan jelaskan langkahnya', 'Jelaskan topik rumit dengan contoh sederhana', 'Bantu cari ide kreatif yang menarik', 'Apa saja karya dan prestasi Badrus?']
 const D = {
   spark: 'M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3ZM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15Z',
