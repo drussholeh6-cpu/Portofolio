@@ -156,8 +156,8 @@ export default function App() {
     if (workAnimating || !filteredWorks.length) return
     setWorkDirection(direction > 0 ? 'next' : 'prev')
     setWorkAnimating(true)
-    setWorkIndex(i => wrapWorkIndex(i + direction))
-    window.setTimeout(() => setWorkAnimating(false), 650)
+    window.setTimeout(() => setWorkIndex(i => wrapWorkIndex(i + direction)), 180)
+    window.setTimeout(() => setWorkAnimating(false), 850)
   }
 
   const onWorkWheel = e => {
@@ -194,7 +194,7 @@ export default function App() {
 
   return (
     <>
-      <div className="blobs" aria-hidden="true"><i /><i /><i /></div>
+      <div className="blobs" aria-hidden="true"><i /><i /><i /><i /><i /></div>
       <header className={scrolled ? 'scrolled' : ''}>
         <a href="#top" className="logo">
           <svg viewBox="0 0 40 40" fill="none" aria-hidden="true"><circle cx="20" cy="20" r="17.5" strokeWidth=".8" /><circle cx="20" cy="20" r="13.5" strokeWidth=".45" opacity=".65" /><path d="M13 26V14l7 8 7-8v12" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
@@ -260,9 +260,9 @@ export default function App() {
               if (!w) return null
               return (
                 <article
-                  key={`${filter}-${w[1]}-${offset}`}
+                  key={`${filter}-${offset}`}
                   className={`work-slide work-slide-${offset === 0 ? 'active' : offset < 0 ? 'prev' : 'next'}`}
-                  onClick={offset === 0 ? () => setBox({ src: '/' + w[1], cap: w[5], alt: w[2] }) : () => setWorkIndex(index)}>
+                  onClick={offset === 0 ? () => setBox({ src: '/' + w[1], cap: w[5], alt: w[2] }) : () => moveWork(offset)}>
                   <img src={'/' + w[1]} alt={w[2]} loading="lazy" decoding="async" />
                   {offset === 0 && <div className="work-caption"><span>{w[3]}</span><h3>{w[2]}</h3></div>}
                 </article>
