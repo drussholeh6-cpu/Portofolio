@@ -52,14 +52,18 @@ const DUMMY_COMMENTS = Array.from({ length: 100 }, (_, i) => [
 const EMAIL = 'sholehbadrus278@email.com'
 
 /* muncul saat masuk layar, dengan pantulan pegas */
-function R({ as: T = 'div', className = '', i = 0, ...p }) {
+function R({ as: T = 'div', className = '', i = 0, forwardedRef, ...p }) {
   const ref = useRef()
+  const setRef = node => {
+    ref.current = node
+    if (forwardedRef) forwardedRef.current = node
+  }
   useEffect(() => {
     let tm
     const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { e.target.classList.add('in'); io.disconnect(); tm = setTimeout(() => e.target.style.setProperty('--reveal-delay', '0ms'), 1500) } }, { threshold: 0.12 })
     io.observe(ref.current); return () => { io.disconnect(); clearTimeout(tm) }
   }, [])
-  return <T ref={ref} className={`reveal ${className}`} style={{ '--reveal-delay': `${(i % 4) * 80}ms` }} {...p} />
+  return <T ref={setRef} className={`reveal ${className}`} style={{ '--reveal-delay': `${(i % 4) * 80}ms` }} {...p} />
 }
 
 function Nav({ open, setOpen }) {
@@ -126,6 +130,7 @@ export default function App() {
   const [workAnimating, setWorkAnimating] = useState(false)
   const workDragStart = useRef(null)
   const workWheelLock = useRef(0)
+  const commentForm = useRef(null)
   const [comments, setComments] = useState([])
   const [commentSent, setCommentSent] = useState(false)
   const [commentError, setCommentError] = useState('')
@@ -181,7 +186,8 @@ export default function App() {
   const submitComment = async e => {
     e.preventDefault()
     setCommentError('')
-    const form = e.currentTarget
+    const form = commentForm.current
+    if (!form) return
     const f = new FormData(form)
     const name = String(f.get('comment-name') || '').trim()
     const role = String(f.get('comment-role') || '').trim()
@@ -192,7 +198,7 @@ export default function App() {
     try {
       await submitCommentToSupabase(comment)
       setCommentSent(true)
-      form.reset()
+      form?.reset()
       location.href = `mailto:${EMAIL}?subject=${encodeURIComponent('Komentar dari ' + name)}&body=${encodeURIComponent(`${message}\n\nNama: ${name}\nPeran: ${comment.role}`)}`
     } catch (error) {
       setCommentError(error.message || 'Komentar tidak dapat dikirim.')
@@ -318,7 +324,7 @@ export default function App() {
         </div>
 
         <div className="collab-comments">
-          <R as="form" className="comment-form" onSubmit={submitComment}>
+          <R as="form" forwardedRef={commentForm} className="comment-form" onSubmit={submitComment}>
             <div className="comment-form-head">
               <h3>Tinggalkan komentar</h3>
               <p>Komentar akan diperiksa sebelum ditampilkan dan dikirim ke email Badrus.</p>
