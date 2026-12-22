@@ -181,7 +181,8 @@ export default function App() {
   const submitComment = async e => {
     e.preventDefault()
     setCommentError('')
-    const f = new FormData(e.currentTarget)
+    const form = e.currentTarget
+    const f = new FormData(form)
     const name = String(f.get('comment-name') || '').trim()
     const role = String(f.get('comment-role') || '').trim()
     const message = String(f.get('comment-message') || '').trim()
@@ -191,7 +192,7 @@ export default function App() {
     try {
       await submitCommentToSupabase(comment)
       setCommentSent(true)
-      e.currentTarget.reset()
+      form.reset()
       location.href = `mailto:${EMAIL}?subject=${encodeURIComponent('Komentar dari ' + name)}&body=${encodeURIComponent(`${message}\n\nNama: ${name}\nPeran: ${comment.role}`)}`
     } catch (error) {
       setCommentError(error.message || 'Komentar tidak dapat dikirim.')
