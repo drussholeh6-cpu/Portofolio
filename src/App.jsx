@@ -31,24 +31,13 @@ const ACH = [
   ['2025', 'Cerdas Cermat MSAA Fest', "Pusat Ma'had Al-Jami'ah UIN Malang", 'Juara 2', 'Foto/optimized/cerdas-msaa.webp', 'Dokumentasi kegiatan — Cerdas Cermat MSAA Fest'],
   ['2025', 'Integral Olympiad Number Integral Festival', 'HMPS Integral Matematika UIN Malang', 'Juara 3', 'Foto/optimized/integral-festival.webp', 'Dokumentasi kegiatan — Integral Festival 2025'],
 ]
-const COMMENT_NAMES = ['Aulia Rahma', 'Rizky Fadhil', 'Siti Nur Hasanah', 'Dimas Pratama', 'Nadia Putri', 'Fajar Hidayat', 'Intan Azzahra', 'Bagus Saputra', 'Nabila Safitri', 'Reza Maulana', 'Yuni Kartika', 'Ilham Akbar', 'Maya Lestari', 'Rafi Ahmad', 'Putri Anjani', 'Ardiansyah', 'Dewi Lestari', 'Hasan Basri', 'Laila Zahra', 'Irfan Maulana']
-const COMMENT_ROLES = ['Rekan Mahasiswa', 'Kolaborator Desain', 'Pengurus Kegiatan', 'Klien', 'Tim Pengembangan', 'Teman Organisasi', 'Fotografer', 'Pengunjung']
-const COMMENT_MESSAGES = [
-  'Karyanya rapi, mudah dipahami, dan detail pengerjaannya sangat diperhatikan.',
-  'Responsif, kreatif, dan konsisten dalam menyelesaikan proyek.',
-  'Komunikasinya baik dan hasil kerjanya selalu tepat sasaran.',
-  'Ide teknisnya disampaikan dengan jelas dan bisa langsung diterapkan.',
-  'Sangat terbuka untuk berdiskusi serta memberi solusi yang konstruktif.',
-  'Tim kerja yang komunikatif, bertanggung jawab, dan profesional.',
-  'Visual yang dibuat punya karakter kuat dan tetap mudah digunakan.',
-  'Pengalaman kolaborasi yang menyenangkan dan hasilnya memuaskan.',
+const DUMMY_COMMENTS = [
+  { name: 'Aulia Rahma', role: 'Rekan Mahasiswa', message: 'Karyanya rapi, mudah dipahami, dan detail pengerjaannya sangat diperhatikan.', year: '2026' },
+  { name: 'Rizky Fadhil', role: 'Kolaborator Desain', message: 'Responsif, kreatif, dan konsisten dalam menyelesaikan proyek.', year: '2025' },
+  { name: 'Siti Nur Hasanah', role: 'Pengurus Kegiatan', message: 'Komunikasinya baik dan hasil kerjanya selalu tepat sasaran.', year: '2026' },
+  { name: 'Dimas Pratama', role: 'Klien', message: 'Ide teknisnya disampaikan dengan jelas dan bisa langsung diterapkan.', year: '2025' },
+  { name: 'Nadia Putri', role: 'Tim Pengembangan', message: 'Tim kerja yang komunikatif, bertanggung jawab, dan profesional.', year: '2024' },
 ]
-const DUMMY_COMMENTS = Array.from({ length: 100 }, (_, i) => [
-  COMMENT_NAMES[i % COMMENT_NAMES.length],
-  COMMENT_ROLES[i % COMMENT_ROLES.length],
-  COMMENT_MESSAGES[i % COMMENT_MESSAGES.length],
-  String(i % 3 === 0 ? 2026 : i % 3 === 1 ? 2025 : 2024),
-])
 const EMAIL = 'sholehbadrus278@email.com'
 
 /* muncul saat masuk layar, dengan pantulan pegas */
@@ -197,9 +186,9 @@ export default function App() {
     const comment = { name, role: role || 'Pengunjung Portofolio', message, year: String(new Date().getFullYear()) }
     try {
       await submitCommentToSupabase(comment)
+      setComments(previous => [comment, ...previous])
       setCommentSent(true)
       form?.reset()
-      location.href = `mailto:${EMAIL}?subject=${encodeURIComponent('Komentar dari ' + name)}&body=${encodeURIComponent(`${message}\n\nNama: ${name}\nPeran: ${comment.role}`)}`
     } catch (error) {
       setCommentError(error.message || 'Komentar tidak dapat dikirim.')
     }
@@ -327,7 +316,7 @@ export default function App() {
           <R as="form" forwardedRef={commentForm} className="comment-form" onSubmit={submitComment}>
             <div className="comment-form-head">
               <h3>Tinggalkan komentar</h3>
-              <p>Komentar akan diperiksa sebelum ditampilkan dan dikirim ke email Badrus.</p>
+              <p>Komentar akan langsung ditampilkan setelah dikirim.</p>
             </div>
             <div className="comment-fields">
               <div className="field"><label htmlFor="comment-name">Nama</label><input id="comment-name" name="comment-name" required placeholder="Nama kamu" /></div>
@@ -335,7 +324,7 @@ export default function App() {
             </div>
             <div className="field"><label htmlFor="comment-message">Komentar</label><textarea id="comment-message" name="comment-message" required placeholder="Tulis pengalaman atau pesan kamu..." /></div>
             <button type="submit" className="send-btn">Kirim Komentar <span>↗</span></button>
-            {commentSent && <p className="form-status" role="status">Terima kasih, komentar dikirim dan menunggu persetujuan.</p>}
+            {commentSent && <p className="form-status" role="status">Terima kasih, komentar sudah diterbitkan.</p>}
             {commentError && <p className="form-status" role="alert">{commentError}</p>}
           </R>
 
@@ -348,17 +337,14 @@ export default function App() {
               <span className="comments-count">{DUMMY_COMMENTS.length + comments.length} komentar</span>
             </div>
             <div className="comments-list">
-              {[
-                ...comments.map(c => [c.name, c.role, c.message, c.year]),
-                ...DUMMY_COMMENTS,
-              ].map(([name, role, message, year], i) => (
-                <article className="comment-card" key={`${name}-${i}`}>
+              {[...comments, ...DUMMY_COMMENTS].map((c, i) => (
+                <article className="comment-card" key={`${c.name}-${i}`}>
                   <div className="comment-top">
-                    <div className="comment-avatar" aria-hidden="true">{name.charAt(0).toUpperCase()}</div>
-                    <div><strong>{name}</strong><span>{role}</span></div>
-                    <time>{year}</time>
+                    <div className="comment-avatar" aria-hidden="true">{c.name.charAt(0).toUpperCase()}</div>
+                    <div><strong>{c.name}</strong><span>{c.role}</span></div>
+                    <time>{c.year}</time>
                   </div>
-                  <p>“{message}”</p>
+                  <p>“{c.message}”</p>
                 </article>
               ))}
             </div>

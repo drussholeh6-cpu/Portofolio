@@ -4,9 +4,17 @@ create table if not exists public.portfolio_comments (
   role text not null default 'Pengunjung Portofolio',
   message text not null,
   year text,
-  status text not null default 'pending',
+  status text not null default 'approved',
   created_at timestamptz not null default now()
 );
+
+alter table public.portfolio_comments
+  alter column status set default 'approved';
+
+-- Publish comments that were waiting under the previous moderation flow.
+update public.portfolio_comments
+set status = 'approved'
+where status = 'pending';
 
 alter table public.portfolio_comments enable row level security;
 
@@ -18,7 +26,7 @@ using (status = 'approved');
 drop policy if exists "Visitors can submit comments" on public.portfolio_comments;
 create policy "Visitors can submit comments"
 on public.portfolio_comments for insert
-with check (status = 'pending');
+with check (status = 'approved');
 
 grant usage on schema public to anon, authenticated;
 grant select, insert on public.portfolio_comments to anon, authenticated;

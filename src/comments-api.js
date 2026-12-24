@@ -23,7 +23,7 @@ export async function submitComment(comment) {
       'Content-Type': 'application/json',
       Prefer: 'return=minimal',
     },
-    body: JSON.stringify({ ...comment, status: 'pending' }),
+    body: JSON.stringify({ ...comment, status: 'approved' }),
   })
   if (!response.ok) throw new Error('Komentar Supabase tidak dapat dikirim.')
   return true
