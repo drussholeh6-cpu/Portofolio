@@ -245,6 +245,9 @@ export default function Tools({ page }) {
   const [qrStyle, setQrStyle] = useState('rounded')
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [shortLinkUrl, setShortLinkUrl] = useState('')
+  const [shortLinkTarget, setShortLinkTarget] = useState('')
+  const [shortLinkCopied, setShortLinkCopied] = useState(false)
+  const [copiedCode, setCopiedCode] = useState('')
   const [shortLinks, setShortLinks] = useState([])
   const refreshShortLinkStats = async (links = shortLinks) => {
     if (!URL_ || !KEY || !links.length) return
@@ -323,12 +326,13 @@ export default function Tools({ page }) {
       </Card>
     ),
     'shortlink': (
-      <Card title="Shortlink" note="Nama opsional; jika sudah dipakai akan ditolak." actions={shortLinkUrl && <button type="button" className="tool-secondary-action" onClick={() => copyText(shortLinkUrl)}>Salin</button>} run={async f => {
+      <Card title="Shortlink" note="Nama opsional; jika sudah dipakai akan ditolak." run={async f => {
         const target = f.get('u')
         const custom = String(f.get('code') || '').trim()
         const code = await rpc('create_link', { target, link_code: custom || null })
         const shortUrl = `${shortLinkOrigin}/${code}`
         setShortLinkUrl(shortUrl)
+        setShortLinkTarget(target)
         const record = { code, url: target, shortUrl, createdAt: new Date().toISOString() }
         try { const stats = await rpc('get_link_stats', { link_code: code }); record.clicks = stats?.clicks || 0 } catch {}
         const next = [record, ...shortLinks.filter(item => item.code !== code)].slice(0, 20)
@@ -338,11 +342,23 @@ export default function Tools({ page }) {
       }}>
         <input name="u" type="url" required pattern="https?://.+" maxLength={2000} placeholder="https://…" aria-label="Tautan panjang" />
         <input name="code" pattern="[A-Za-z0-9_-]{3,64}" minLength={3} maxLength={64} placeholder="Nama custom (opsional, 3-64 karakter)" aria-label="Nama shortlink" />
+        {shortLinkUrl && <div className="shortlink-result">
+          <strong>Shortlink hasil</strong>
+          <div className="shortlink-result-row">
+            <a href={shortLinkUrl} target="_blank" rel="noreferrer">{shortLinkUrl}</a>
+            <button type="button" className="shortlink-copy" onClick={async () => { await copyText(shortLinkUrl); setShortLinkCopied(true); setTimeout(() => setShortLinkCopied(false), 1800) }}>{shortLinkCopied ? 'Tersalin!' : 'Salin'}</button>
+          </div>
+          {shortLinkTarget && <small className="shortlink-target">Tautan tujuan: <a href={shortLinkTarget} target="_blank" rel="noreferrer">{shortLinkTarget}</a></small>}
+        </div>}
         {shortLinks.length > 0 && <div className="shortlink-history">
           <div className="shortlink-history-head"><strong>Shortlink di perangkat ini</strong><button type="button" onClick={() => refreshShortLinkStats()}>Perbarui trafik</button></div>
           {shortLinks.map(item => <div className="shortlink-history-item" key={item.code}>
-            <a href={item.shortUrl} target="_blank" rel="noreferrer"><span>{item.code}</span><small>{item.url} · {item.clicks || 0} klik{item.expiresAt ? ` · aktif sampai ${new Date(item.expiresAt).toLocaleDateString('id-ID')}` : ''}</small></a>
-            <button type="button" onClick={() => copyText(item.shortUrl)}>Salin</button>
+            <div className="shortlink-history-row">
+              <a className="shortlink-history-url" href={item.shortUrl} target="_blank" rel="noreferrer">{item.shortUrl}</a>
+              <button type="button" className="shortlink-copy" onClick={async () => { await copyText(item.shortUrl); setCopiedCode(item.code); setTimeout(() => setCopiedCode(current => current === item.code ? '' : current), 1800) }}>{copiedCode === item.code ? 'Tersalin!' : 'Salin'}</button>
+            </div>
+            <small className="shortlink-target">Tautan tujuan: <a href={item.url} target="_blank" rel="noreferrer">{item.url}</a></small>
+            <small>{item.clicks || 0} klik{item.expiresAt ? ` · aktif sampai ${new Date(item.expiresAt).toLocaleDateString('id-ID')}` : ''}</small>
           </div>)}
         </div>}
       </Card>
