@@ -1,1 +1,6 @@
-{ "rewrites": [{ "source": "/alat/:path*", "destination": "/index.html" }] }
+{
+  "rewrites": [
+    { "source": "/alat/:path*", "destination": "/index.html" },
+    { "source": "/:code", "destination": "/index.html" }
+  ]
+}

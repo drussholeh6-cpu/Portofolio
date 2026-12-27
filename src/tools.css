@@ -1,4 +1,5 @@
 .tools-topbar{position:fixed;top:0;left:0;right:0;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 24px;padding-top:calc(14px + env(safe-area-inset-top,0px));border-bottom:1px solid var(--stroke);background:radial-gradient(240px circle at 20% 0,var(--glass2),transparent 70%),var(--glass);backdrop-filter:blur(22px) saturate(160%);-webkit-backdrop-filter:blur(22px) saturate(160%)}
+.tools-menu-toggle,.tools-sidebar-close{display:none}
 .tools-brand{display:flex;align-items:center;gap:10px;font:700 17px var(--fd)}
 .tools-brand svg{width:32px;height:32px}
 .tools-theme{width:40px;height:40px;border-radius:50%;border:1px solid var(--stroke);background:var(--glass2);box-shadow:inset 0 1px 0 rgba(255,255,255,.4);display:grid;place-items:center;cursor:pointer}
@@ -62,10 +63,15 @@ a.tool:hover{transform:translateY(-3px);background:var(--glass2)}
 
 @media(max-width:760px){
   .tools-topbar{padding-left:16px;padding-right:16px}
+  .tools-menu-toggle{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--stroke);border-radius:11px;background:var(--field);color:var(--text);padding:8px 10px;font-weight:800}
+  .tools-menu-toggle svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+  .tools-brand{margin-right:auto}
   .tools-brand{font-size:15px}
   .tools-brand span{max-width:210px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .tools-shell{grid-template-columns:minmax(0,1fr);padding:92px 16px 96px}
-  .tools-sidebar{position:relative;top:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;border-radius:18px}
+  .tools-sidebar{position:fixed;z-index:45;top:0;bottom:0;left:0;width:min(86vw,330px);top:calc(64px + env(safe-area-inset-top,0px));display:none;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;border-radius:0 18px 18px 0;overflow-y:auto}
+  .tools-sidebar.is-open{display:grid}
+  .tools-sidebar-close{display:block;grid-column:1/-1;border:0;background:transparent;color:var(--text);text-align:right;font-weight:800;padding:4px}
   .tools-sidebar>.tools-back,.tools-sidebar>.sidebar-all{grid-column:1/-1}
   .sidebar-group{grid-column:1/-1}
   .sidebar-group:not(:first-of-type){padding-top:6px}

@@ -3,6 +3,36 @@ import Chat from './Chat.jsx'
 import './tools.css'
 
 const URL_ = import.meta.env.VITE_SUPABASE_URL, KEY = import.meta.env.VITE_SUPABASE_ANON_KEY
+let mediaFfmpeg
+const shortLinkOrigin = ['badrussholeh.my.id', 'portofolio.badrussholeh.my.id'].includes(location.hostname)
+  ? 'https://badrussholeh.my.id'
+  : location.origin
+
+async function getMediaFfmpeg() {
+  if (mediaFfmpeg) return mediaFfmpeg
+  const { FFmpeg } = await import('@ffmpeg/ffmpeg')
+  const { toBlobURL } = await import('@ffmpeg/util')
+  mediaFfmpeg = new FFmpeg()
+  const baseURL = 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/umd'
+  await mediaFfmpeg.load({
+    coreURL: await toBlobURL(`${baseURL}/ffmpeg-core.js`, 'text/javascript'),
+    wasmURL: await toBlobURL(`${baseURL}/ffmpeg-core.wasm`, 'application/wasm'),
+  })
+  return mediaFfmpeg
+}
+
+async function runMedia(ffmpegArgs, inputFile, outputName, mimeType) {
+  const { fetchFile } = await import('@ffmpeg/util')
+  const ffmpeg = await getMediaFfmpeg()
+  const inputName = `input-${Date.now()}-${inputFile.name}`
+  await ffmpeg.writeFile(inputName, await fetchFile(inputFile))
+  await ffmpeg.exec(ffmpegArgs(inputName, outputName))
+  const data = await ffmpeg.readFile(outputName)
+  await ffmpeg.deleteFile(inputName).catch(() => {})
+  await ffmpeg.deleteFile(outputName).catch(() => {})
+  return new Blob([data], { type: mimeType })
+}
+
 export async function rpc(fn, body) {
   if (!URL_ || !KEY) throw new Error('Shortlink belum diaktifkan (Supabase belum diisi).')
   const r = await fetch(`${URL_}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
@@ -201,6 +231,11 @@ const TOOL_GROUPS = [
     ['kompres-pdf', 'Kompres PDF'],
     ['gabung-pdf', 'Gabung PDF'],
   ]],
+  ['Video & musik', [
+    ['mp4-ke-mp3', 'MP4 ke MP3'],
+    ['kompres-video', 'Kompres video'],
+    ['kompres-musik', 'Kompres musik'],
+  ]],
 ]
 const MENU = TOOL_GROUPS.flatMap(([, items]) => items)
 
@@ -208,6 +243,7 @@ export default function Tools({ page }) {
   const [qr, setQr] = useState('')
   const [qrType, setQrType] = useState('url')
   const [qrStyle, setQrStyle] = useState('rounded')
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [shortLinkUrl, setShortLinkUrl] = useState('')
   const [shortLinks, setShortLinks] = useState([])
   const refreshShortLinkStats = async (links = shortLinks) => {
@@ -226,6 +262,7 @@ export default function Tools({ page }) {
     let links = []
     try { links = JSON.parse(localStorage.getItem('shortlinks-local') || '[]') } catch { links = [] }
     if (!Array.isArray(links)) links = []
+    links = links.map(item => ({ ...item, shortUrl: `${shortLinkOrigin}/${item.code}` }))
     setShortLinks(links)
     if (page === 'shortlink') refreshShortLinkStats(links)
   }, [page])
@@ -290,7 +327,7 @@ export default function Tools({ page }) {
         const target = f.get('u')
         const custom = String(f.get('code') || '').trim()
         const code = await rpc('create_link', { target, link_code: custom || null })
-        const shortUrl = `${location.origin}/?s=${code}`
+        const shortUrl = `${shortLinkOrigin}/${code}`
         setShortLinkUrl(shortUrl)
         const record = { code, url: target, shortUrl, createdAt: new Date().toISOString() }
         try { const stats = await rpc('get_link_stats', { link_code: code }); record.clicks = stats?.clicks || 0 } catch {}
@@ -344,10 +381,44 @@ export default function Tools({ page }) {
         <FileField name="f" accept="application/pdf" multiple required label="Pilih PDF" />
       </Card>
     ),
+    'mp4-ke-mp3': (
+      <Card title="MP4 ke MP3" note="Konversi diproses di perangkat melalui FFmpeg WASM." run={async f => {
+        const file = f.get('f'), output = 'audio.mp3'
+        const out = await runMedia((input, name) => ['-i', input, '-vn', '-codec:a', 'libmp3lame', '-b:a', '192k', name], file, output, 'audio/mpeg')
+        save(out, `${base(file)}.mp3`); return 'MP3 berhasil dibuat.'
+      }}>
+        <FileField name="f" accept="video/mp4,video/*" required label="Pilih video MP4" />
+      </Card>
+    ),
+    'kompres-video': (
+      <Card title="Kompres video" note="Output MP4. Kualitas tinggi menghasilkan file yang lebih besar." run={async f => {
+        const file = f.get('f'), output = 'compressed.mp4'
+        const crf = f.get('quality') === 'tinggi' ? '22' : f.get('quality') === 'sedang' ? '28' : '34'
+        const out = await runMedia((input, name) => ['-i', input, '-vcodec', 'libx264', '-crf', crf, '-preset', 'ultrafast', '-acodec', 'aac', '-b:a', '128k', '-movflags', '+faststart', name], file, output, 'video/mp4')
+        save(out, `${base(file)}-kompres.mp4`); return `${kb(file.size)} → ${kb(out.size)}`
+      }}>
+        <FileField name="f" accept="video/*" required label="Pilih video" />
+        <label>Kualitas <select name="quality"><option value="tinggi">Tinggi</option><option value="sedang" selected>Sedang</option><option value="rendah">Rendah</option></select></label>
+      </Card>
+    ),
+    'kompres-musik': (
+      <Card title="Kompres musik" note="Audio dikonversi menjadi MP3 dengan bitrate pilihan." run={async f => {
+        const file = f.get('f'), output = 'compressed.mp3', bitrate = f.get('bitrate') || '128k'
+        const out = await runMedia((input, name) => ['-i', input, '-vn', '-codec:a', 'libmp3lame', '-b:a', bitrate, name], file, output, 'audio/mpeg')
+        save(out, `${base(file)}-kompres.mp3`); return `${kb(file.size)} → ${kb(out.size)}`
+      }}>
+        <FileField name="f" accept="audio/*" required label="Pilih musik/audio" />
+        <label>Bitrate <select name="bitrate"><option value="64k">64 kbps</option><option value="96k">96 kbps</option><option value="128k" selected>128 kbps</option><option value="192k">192 kbps</option></select></label>
+      </Card>
+    ),
   }
   return (
     <>
       <header className="tools-topbar">
+        <button className="tools-menu-toggle" type="button" aria-expanded={mobileMenuOpen} aria-controls="tools-sidebar" onClick={() => setMobileMenuOpen(open => !open)}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+          <span>Alat</span>
+        </button>
         <a className="tools-brand" href="/" aria-label="Kembali ke portofolio">
           <svg viewBox="0 0 40 40" fill="none" aria-hidden="true"><circle cx="20" cy="20" r="17.5" stroke="currentColor" strokeWidth=".8" /><path d="M13 26V14l7 8 7-8v12" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" /></svg>
           <span>Mukhamad Badrus Sholeh</span>
@@ -357,7 +428,8 @@ export default function Tools({ page }) {
         </button>
       </header>
       <div className="tools-shell">
-        <aside className="tools-sidebar" aria-label="Navigasi alat">
+        <aside id="tools-sidebar" className={`tools-sidebar${mobileMenuOpen ? ' is-open' : ''}`} aria-label="Navigasi alat">
+          <button className="tools-sidebar-close" type="button" onClick={() => setMobileMenuOpen(false)}>Tutup ×</button>
           <a className="tools-back" href="/">← Kembali ke portofolio</a>
           <a className="sidebar-all" href="/alat" aria-current={page ? undefined : 'page'}>Semua alat</a>
           {TOOL_GROUPS.map(([group, items]) => (
