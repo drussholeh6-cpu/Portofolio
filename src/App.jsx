@@ -31,13 +31,6 @@ const ACH = [
   ['2025', 'Cerdas Cermat MSAA Fest', "Pusat Ma'had Al-Jami'ah UIN Malang", 'Juara 2', 'Foto/optimized/cerdas-msaa.webp', 'Dokumentasi kegiatan — Cerdas Cermat MSAA Fest'],
   ['2025', 'Integral Olympiad Number Integral Festival', 'HMPS Integral Matematika UIN Malang', 'Juara 3', 'Foto/optimized/integral-festival.webp', 'Dokumentasi kegiatan — Integral Festival 2025'],
 ]
-const DUMMY_COMMENTS = [
-  { name: 'Aulia Rahma', role: 'Rekan Mahasiswa', message: 'Karyanya rapi, mudah dipahami, dan detail pengerjaannya sangat diperhatikan.', year: '2026' },
-  { name: 'Rizky Fadhil', role: 'Kolaborator Desain', message: 'Responsif, kreatif, dan konsisten dalam menyelesaikan proyek.', year: '2025' },
-  { name: 'Siti Nur Hasanah', role: 'Pengurus Kegiatan', message: 'Komunikasinya baik dan hasil kerjanya selalu tepat sasaran.', year: '2026' },
-  { name: 'Dimas Pratama', role: 'Klien', message: 'Ide teknisnya disampaikan dengan jelas dan bisa langsung diterapkan.', year: '2025' },
-  { name: 'Nadia Putri', role: 'Tim Pengembangan', message: 'Tim kerja yang komunikatif, bertanggung jawab, dan profesional.', year: '2024' },
-]
 const EMAIL = 'sholehbadrus278@email.com'
 
 /* muncul saat masuk layar, dengan pantulan pegas */
@@ -186,9 +179,9 @@ export default function App() {
     const comment = { name, role: role || 'Pengunjung Portofolio', message, year: String(new Date().getFullYear()) }
     try {
       await submitCommentToSupabase(comment)
-      setComments(previous => [comment, ...previous])
       setCommentSent(true)
       form?.reset()
+      location.href = `mailto:${EMAIL}?subject=${encodeURIComponent('Komentar dari ' + name)}&body=${encodeURIComponent(`${message}\n\nNama: ${name}\nPeran: ${comment.role}`)}`
     } catch (error) {
       setCommentError(error.message || 'Komentar tidak dapat dikirim.')
     }
@@ -216,7 +209,7 @@ export default function App() {
             <h1 className="name">Mukhamad Badrus Sholeh</h1>
             <div className="role-line"><span>Full-Stack Web Developer</span><span>Founder Smart Tahfidz</span><span>Mahasiswa Matematika</span></div>
             <p className="hero-desc">Saya mengembangkan aplikasi web yang bermanfaat dengan memadukan pemrograman, desain, kepemimpinan, dan ketelitian matematika. Saya adalah pendiri Smart Tahfidz untuk membantu lembaga mencatat serta memantau hafalan Al-Qur'an.</p>
-            <div className="cta-row"><a href="#karya" className="btn btn-primary">Lihat Karya <span>↗</span></a><a href="#tentang" className="btn btn-ghost">Kenali Saya</a><a href="/CV/CV_Mukhamad_Badrus_Sholeh.pdf" className="btn btn-ghost" download="CV_Mukhamad_Badrus_Sholeh.pdf">Unduh CV <span>↓</span></a></div>
+            <div className="cta-row"><a href="#karya" className="btn btn-primary">Lihat Karya <span>↗</span></a><a href="/alat" className="btn btn-ghost">Alat Gratis</a><a href="#tentang" className="btn btn-ghost">Kenali Saya</a><a href="/CV/CV_Mukhamad_Badrus_Sholeh.pdf" className="btn btn-ghost" download="CV_Mukhamad_Badrus_Sholeh.pdf">Unduh CV <span>↓</span></a></div>
           </div>
         </div>
         <div className="profile-meta">
@@ -316,7 +309,7 @@ export default function App() {
           <R as="form" forwardedRef={commentForm} className="comment-form" onSubmit={submitComment}>
             <div className="comment-form-head">
               <h3>Tinggalkan komentar</h3>
-              <p>Komentar akan langsung ditampilkan setelah dikirim.</p>
+              <p>Komentar akan diperiksa sebelum ditampilkan dan dikirim ke email Badrus.</p>
             </div>
             <div className="comment-fields">
               <div className="field"><label htmlFor="comment-name">Nama</label><input id="comment-name" name="comment-name" required placeholder="Nama kamu" /></div>
@@ -324,7 +317,7 @@ export default function App() {
             </div>
             <div className="field"><label htmlFor="comment-message">Komentar</label><textarea id="comment-message" name="comment-message" required placeholder="Tulis pengalaman atau pesan kamu..." /></div>
             <button type="submit" className="send-btn">Kirim Komentar <span>↗</span></button>
-            {commentSent && <p className="form-status" role="status">Terima kasih, komentar sudah diterbitkan.</p>}
+            {commentSent && <p className="form-status" role="status">Terima kasih, komentar dikirim dan menunggu persetujuan.</p>}
             {commentError && <p className="form-status" role="alert">{commentError}</p>}
           </R>
 
@@ -334,17 +327,18 @@ export default function App() {
                 <span className="comments-kicker">Kata mereka</span>
                 <h3>Komentar & pengalaman</h3>
               </div>
-              <span className="comments-count">{DUMMY_COMMENTS.length + comments.length} komentar</span>
+              <span className="comments-count">{comments.length} komentar</span>
             </div>
             <div className="comments-list">
-              {[...comments, ...DUMMY_COMMENTS].map((c, i) => (
-                <article className="comment-card" key={`${c.name}-${i}`}>
+              {!comments.length && <p>Belum ada komentar. Jadilah yang pertama.</p>}
+              {comments.map(c => [c.name, c.role, c.message, c.year]).map(([name, role, message, year], i) => (
+                <article className="comment-card" key={`${name}-${i}`}>
                   <div className="comment-top">
-                    <div className="comment-avatar" aria-hidden="true">{c.name.charAt(0).toUpperCase()}</div>
-                    <div><strong>{c.name}</strong><span>{c.role}</span></div>
-                    <time>{c.year}</time>
+                    <div className="comment-avatar" aria-hidden="true">{name.charAt(0).toUpperCase()}</div>
+                    <div><strong>{name}</strong><span>{role}</span></div>
+                    <time>{year}</time>
                   </div>
-                  <p>“{c.message}”</p>
+                  <p>“{message}”</p>
                 </article>
               ))}
             </div>
