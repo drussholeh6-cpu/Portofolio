@@ -21,6 +21,21 @@ const save = (data, name) => {
 const kb = n => Math.round(n / 1024) + ' KB'
 const base = f => f.name.replace(/\.[^.]+$/, '')
 
+async function copyText(text) {
+  if (!text) return
+  if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(text)
+  else {
+    const input = document.createElement('textarea')
+    input.value = text
+    input.style.position = 'fixed'
+    input.style.opacity = '0'
+    document.body.appendChild(input)
+    input.select()
+    document.execCommand('copy')
+    input.remove()
+  }
+}
+
 async function toImage(file, type, quality) {
   const img = await createImageBitmap(file), s = 1
   const c = document.createElement('canvas'); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s)
@@ -60,14 +75,18 @@ async function compressPdf(file, quality) {
   return new Blob([await out.save()], { type: 'application/pdf' })
 }
 
-function Card({ title, note, children, run }) {
+function Card({ title, note, children, run, actions }) {
   const [msg, setMsg] = useState(''), [busy, setBusy] = useState(false)
   const submit = async e => {
     e.preventDefault(); setBusy(true); setMsg('Memproses…')
     try { setMsg(await run(new FormData(e.currentTarget))) } catch (err) { setMsg('Gagal: ' + err.message) }
     setBusy(false)
   }
-  return <form className="tool" onSubmit={submit}><h2>{title}</h2><p>{note}</p>{children}<button disabled={busy}>Proses</button><output aria-live="polite">{msg}</output></form>
+  return <form className="tool" onSubmit={submit}>
+    <h2>{title}</h2><p>{note}</p>{children}
+    <div className="tool-actions"><button disabled={busy}>Proses</button>{actions}</div>
+    <output aria-live="polite">{msg}</output>
+  </form>
 }
 
 function FileField({ name, accept, multiple = false, required = false, label = 'Pilih file' }) {
@@ -189,6 +208,7 @@ export default function Tools({ page }) {
   const [qr, setQr] = useState('')
   const [qrType, setQrType] = useState('url')
   const [qrStyle, setQrStyle] = useState('rounded')
+  const [shortLinkUrl, setShortLinkUrl] = useState('')
   const [shortLinks, setShortLinks] = useState([])
   const refreshShortLinkStats = async (links = shortLinks) => {
     if (!URL_ || !KEY || !links.length) return
@@ -216,7 +236,7 @@ export default function Tools({ page }) {
   }
   const pages = {
     'qr': (
-      <Card title="Generator QR" note="Pilih jenis konten dan tambahkan logo opsional." run={async f => {
+      <Card title="Generator QR" note="Pilih jenis konten dan tambahkan logo opsional." actions={qr && <a className="tool-secondary-action" href={qr} download="qr.png">Unduh PNG</a>} run={async f => {
         const logo = f.get('logo')
         setQr(await renderStyledQr(qrPayload(qrType, f), qrStyle, logo)); return 'QR siap.'
       }}>
@@ -262,15 +282,16 @@ export default function Tools({ page }) {
           </select>
         </label>
         <FileField name="logo" accept="image/*" label="Unggah logo QR (opsional)" />
-        {qr && <a className="qr-download" href={qr} download="qr.png"><img src={qr} alt="Kode QR" />Unduh PNG</a>}
+        {qr && <div className="qr-result"><strong>Hasil QR</strong><img src={qr} alt="Kode QR hasil" /></div>}
       </Card>
     ),
     'shortlink': (
-      <Card title="Shortlink" note="Nama opsional; jika sudah dipakai akan ditolak." run={async f => {
+      <Card title="Shortlink" note="Nama opsional; jika sudah dipakai akan ditolak." actions={shortLinkUrl && <button type="button" className="tool-secondary-action" onClick={() => copyText(shortLinkUrl)}>Salin</button>} run={async f => {
         const target = f.get('u')
         const custom = String(f.get('code') || '').trim()
         const code = await rpc('create_link', { target, link_code: custom || null })
         const shortUrl = `${location.origin}/?s=${code}`
+        setShortLinkUrl(shortUrl)
         const record = { code, url: target, shortUrl, createdAt: new Date().toISOString() }
         try { const stats = await rpc('get_link_stats', { link_code: code }); record.clicks = stats?.clicks || 0 } catch {}
         const next = [record, ...shortLinks.filter(item => item.code !== code)].slice(0, 20)
@@ -282,7 +303,10 @@ export default function Tools({ page }) {
         <input name="code" pattern="[A-Za-z0-9_-]{3,64}" minLength={3} maxLength={64} placeholder="Nama custom (opsional, 3-64 karakter)" aria-label="Nama shortlink" />
         {shortLinks.length > 0 && <div className="shortlink-history">
           <div className="shortlink-history-head"><strong>Shortlink di perangkat ini</strong><button type="button" onClick={() => refreshShortLinkStats()}>Perbarui trafik</button></div>
-          {shortLinks.map(item => <a href={item.shortUrl} target="_blank" rel="noreferrer" key={item.code}><span>{item.code}</span><small>{item.url} · {item.clicks || 0} klik{item.expiresAt ? ` · aktif sampai ${new Date(item.expiresAt).toLocaleDateString('id-ID')}` : ''}</small></a>)}
+          {shortLinks.map(item => <div className="shortlink-history-item" key={item.code}>
+            <a href={item.shortUrl} target="_blank" rel="noreferrer"><span>{item.code}</span><small>{item.url} · {item.clicks || 0} klik{item.expiresAt ? ` · aktif sampai ${new Date(item.expiresAt).toLocaleDateString('id-ID')}` : ''}</small></a>
+            <button type="button" onClick={() => copyText(item.shortUrl)}>Salin</button>
+          </div>)}
         </div>}
       </Card>
     ),
@@ -298,7 +322,7 @@ export default function Tools({ page }) {
       </Card>
     ),
     'kompres-pdf': (
-      <Card title="Kompres PDF" note="Cocok untuk hasil scan. Teks berubah jadi gambar (tidak bisa disalin)." run={async f => {
+      <Card title="Kompres PDF" note="Cocok untuk hasil scan." run={async f => {
         const file = f.get('f'), out = await compressPdf(file, +f.get('q'))
         if (out.size >= file.size) return 'Hasilnya tidak lebih kecil, pakai file aslimu.'
         save(out, `${base(file)}-kecil.pdf`); return `${kb(file.size)} → ${kb(out.size)}`
