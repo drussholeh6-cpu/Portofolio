@@ -6,6 +6,18 @@ import 'katex/dist/katex.min.css'
 const KEY = 'chat-ai-v1', MAX = 500
 const HELLO = 'Halo! Ada yang bisa dibantu? Saya bisa menjawab pertanyaan umum, mengenalkan karya dan Smart Tahfidz milik Badrus, serta membantu menjelaskan alat yang tersedia di website.'
 const SUGGEST = ['Apa itu Smart Tahfidz dan fiturnya?', 'Jelaskan semua alat yang tersedia', 'Selesaikan 2x + 5 = 13 dan jelaskan langkahnya', 'Saya tertarik bekerja sama dengan Badrus']
+const TOOL_ACTIONS = [
+  { label: 'Buka Kompres PDF', href: '/alat/kompres-pdf', match: /(?:\bkompres(?:i|kan)?\s+(?:file\s+)?pdf\b|\bperkecil(?:kan)?\s+(?:ukuran\s+)?pdf\b|\bpdf\b.{0,30}\b(?:kompres|kecil|ukuran)\b)/i },
+  { label: 'Buka Gabung PDF', href: '/alat/gabung-pdf', match: /(?:\bgabung(?:kan)?\s+(?:file\s+)?pdf\b|\bmerge\s+pdf\b)/i },
+  { label: 'Buka Foto ke PDF', href: '/alat/foto-ke-pdf', match: /(?:\bfoto(?:\s+atau\s+gambar)?\s+ke\s+pdf\b|\bbuat\s+pdf\s+dari\s+(?:foto|gambar)\b)/i },
+  { label: 'Buka Kompres & Ubah Gambar', href: '/alat/gambar', match: /(?:\bkompres(?:i|kan)?\s+(?:gambar|foto)\b|\bubah\s+(?:format\s+)?(?:gambar|foto)\b)/i },
+  { label: 'Buka Generator QR', href: '/alat/qr', match: /(?:\b(?:buat|bikin|generate)\s+(?:kode\s+)?qr\b|\bqr\s+code\b)/i },
+  { label: 'Buka Shortlink', href: '/alat/shortlink', match: /(?:\b(?:buat|bikin|pendekkan)\s+(?:shortlink|tautan pendek|link pendek)\b|\bshortlink\b)/i },
+  { label: 'Buka Konversi MP4 ke MP3', href: '/alat/mp4-ke-mp3', match: /\bmp4\s+ke\s+mp3\b/i },
+  { label: 'Buka Kompres Video', href: '/alat/kompres-video', match: /\bkompres(?:i|kan)?\s+video\b/i },
+  { label: 'Buka Kompres Musik', href: '/alat/kompres-musik', match: /\bkompres(?:i|kan)?\s+(?:musik|audio)\b/i },
+]
+const getToolAction = text => TOOL_ACTIONS.find(action => action.match.test(text || ''))
 const D = {
   spark: 'M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3ZM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15Z',
   send: 'M5 12h14M13 6l6 6-6 6',
@@ -140,9 +152,14 @@ export default function Chat() {
           </div>
           <div className="chat-log" ref={log} role="log" aria-live="polite" aria-relevant="additions">
             <div className="msg bot"><Md text={HELLO} /></div>
-            {msgs.map((m, i) => m.role === 'user'
-              ? <div key={i} className="msg me">{m.text}</div>
-              : <div key={i} className="msg bot"><Md text={m.text} /></div>)}
+            {msgs.map((m, i) => {
+              if (m.role === 'user') return <div key={i} className="msg me">{m.text}</div>
+              const action = getToolAction(msgs[i - 1]?.text)
+              return <div key={i} className="msg bot">
+                <Md text={m.text} />
+                {action && <a className="chat-tool-action" href={action.href}>{action.label}<span aria-hidden="true">→</span></a>}
+              </div>
+            })}
             {!msgs.length && <div className="chat-sugg">{SUGGEST.map(s => <button key={s} type="button" onClick={() => send(s)}>{s}</button>)}</div>}
             {busy && <div className="msg bot typing" role="status" aria-label="AI sedang mengetik"><i /><i /><i /></div>}
             {err && <div className="chat-err" role="alert"><span>{err}</span><button type="button" onClick={() => run(msgs)}>Coba lagi</button></div>}

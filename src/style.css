@@ -281,6 +281,9 @@ footer{padding-bottom:60px}}
 @keyframes msg-in{from{opacity:0;transform:translateY(10px) scale(.96)}}
 .msg.bot{align-self:flex-start;background:var(--glass2);border:1px solid var(--stroke);border-bottom-left-radius:6px}
 .msg.me{align-self:flex-end;white-space:pre-wrap;color:#1d1300;font-weight:500;background:linear-gradient(180deg,#ffd27a,var(--acc));border-bottom-right-radius:6px;box-shadow:inset 0 1px 0 rgba(255,255,255,.7)}
+.chat-tool-action{display:inline-flex;align-items:center;gap:8px;margin-top:10px;padding:8px 12px;border:1px solid var(--stroke);border-radius:11px;background:var(--field);color:var(--ink);font-weight:700;text-decoration:none;transition:transform .2s,background .2s}
+.chat-tool-action:hover{transform:translateY(-1px);background:var(--glass)}
+.chat-tool-action:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
 .msg p+p,.msg p+ul,.msg p+ol,.msg ul+p,.msg ol+p{margin-top:8px}
 .msg ul,.msg ol{padding-left:20px;margin-top:6px}.msg li+li{margin-top:3px}.msg strong{font-weight:600}
 .msg code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace;padding:1px 6px;border-radius:6px;background:var(--field)}
